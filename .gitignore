@@ -21,3 +21,8 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Local AI / Design Tooling
+.gemini/
+.impeccable/
+/skills/

@@ -1,155 +1,224 @@
-<script>
-  import { onMount } from "svelte";
-  import { reveal } from "$lib/actions/reveal";
-  import { fly } from "svelte/transition";
-  import Icon from "@iconify/svelte";
+<script lang="ts">
+	import UiIcon from "../UiIcon.svelte";
+	import { useI18n } from "$lib/i18n";
+	import { returnToStackTarget } from "$lib/stores";
 
-  let mounted = false;
+	const { copy } = useI18n();
 
-  const projects = [
-    {
-      id: "nfe-performance",
-      title: "Motor de Alta Performance NF-e",
-      description: "Refatoração do motor de importação de NF-e aplicando otimizações de concorrência e I/O em .NET.",
-      metric: "2h ➔ ~20 segundos (5.000 XMLs)",
-      category: "backend",
-      tags: [".NET", "C#", "SQL Server", "Concorrência"],
-      highlights: [
-        "Redução drástica do tempo de processamento",
-        "Otimização de rotinas no banco de dados",
-        "Processamento massivo sem travamentos",
-      ],
-      image: "mdi:lightning-bolt",
-    },
-    {
-      id: "makro-conecta",
-      title: "Makro Conecta (Ponto & IA)",
-      description: "Sistema corporativo de controle de ponto. Idealizado individualmente e expandido liderando uma equipe de 3 devs.",
-      metric: "Em produção (Uso interno + clientes)",
-      category: "fullstack",
-      tags: [".NET 10", "Blazor Server", "Redis", "RabbitMQ", "Docker Swarm", "GenAI"],
-      highlights: [
-        "Rate Limiting com Redis e mensageria RabbitMQ",
-        "Assistente com IA Generativa integrado",
-        "Deploy automatizado via Docker Swarm",
-      ],
-      image: "mdi:clock-check-outline",
-    },
-    {
-      id: "nfcom-module",
-      title: "Módulo Fiscal NFCOm",
-      description: "Arquitetura e implementação integral da Nota Fiscal de Comunicação, cobrindo do parser XML ao SPED Fiscal.",
-      metric: "Compliance 100% SPED Fiscal",
-      category: "backend",
-      tags: ["C#", "NFCom", "SPED Fiscal", "APIs Fiscais"],
-      highlights: [
-        "Engine de validação e transmissão de documentos",
-        "Geração de relatórios em conformidade com o SPED",
-        "Integração contínua com a SEFAZ",
-      ],
-      image: "mdi:file-chart-outline",
-    },
-    {
-      id: "caecomp-portal",
-      title: "Portal Institucional CAECOMP",
-      description: "Liderança técnica como Diretor de Projetos na construção do portal dinâmico do Centro Acadêmico de Eng. da Computação.",
-      metric: "Projeto Ativo UEMG",
-      category: "fullstack",
-      tags: ["Next.js 16", "TypeScript", "Supabase", "TailwindCSS"],
-      highlights: [
-        "Calendário dinâmico de eventos universitários",
-        "Árvore de membros por gestão e notícias",
-        "Backend Serverless via Supabase",
-      ],
-      image: "mdi:web",
-    },
-    {
-      id: "plugnotas-migration",
-      title: "Migração de API Fiscal (PlugNotas)",
-      description: "Substituição do motor legado UniNFe por solução em API moderna para emissão e gestão de NFe, NFCe e NFSe.",
-      metric: "Zero Downtime em Transmissões",
-      category: "backend",
-      tags: ["C#", "PlugNotas", "REST APIs", "ERP Integration"],
-      highlights: [
-        "Aumento significativo na estabilidade das transmissões",
-        "Tratamento automático de contingência",
-        "Monitoramento unificado de documentos",
-      ],
-      image: "mdi:swap-horizontal",
-    },
-  ];
+	function handleBackToStack(event: MouseEvent) {
+		event.preventDefault();
+		const returnInfo = $returnToStackTarget;
+		const sourceEl = returnInfo?.sourceLinkId
+			? document.getElementById(returnInfo.sourceLinkId)
+			: null;
+		const fallbackEl = document.getElementById("stack-heading");
+		const focusTarget = sourceEl ?? fallbackEl;
 
-  onMount(() => (mounted = true));
+		if (typeof window !== "undefined") {
+			try {
+				window.history.replaceState(
+					null,
+					"",
+					`${window.location.pathname}${window.location.search}#stack`
+				);
+			} catch {
+				// Ignore history restrictions
+			}
+		}
+
+		if (focusTarget) {
+			const prefersReduced =
+				typeof window !== "undefined" &&
+				window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+			focusTarget.scrollIntoView({
+				behavior: prefersReduced ? "auto" : "smooth",
+				block: "center"
+			});
+			focusTarget.focus({ preventScroll: true });
+		}
+		returnToStackTarget.set(null);
+	}
 </script>
 
-<div class="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto py-24">
-  {#if mounted}
-    <p class="text-xs uppercase tracking-widest text-primary font-semibold mb-3">
-      ~/work
-    </p>
-    <div in:fly={{ y: -20, duration: 600 }} class="space-y-6 mb-12">
-      <h2 class="text-4xl md:text-5xl font-bold text-white">
-        Cases & <span class="text-primary">Projetos Principais</span>
-      </h2>
-      <p class="text-zinc-400 max-w-2xl text-lg leading-relaxed border-l-2 border-primary pl-4">
-        Soluções reais desenvolvidas para resolver gargalos de infraestrutura, escala e conformidade fiscal.
-      </p>
-    </div>
+<section aria-labelledby="work-heading" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
+	<div class="max-w-[65ch] space-y-4 mb-14">
+		<h2
+			id="work-heading"
+			class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-[-0.02em] text-ink"
+		>
+			{$copy.work.heading}
+		</h2>
+		<p class="text-base sm:text-lg text-ink-secondary leading-relaxed">
+			{$copy.work.intro}
+		</p>
+	</div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {#each projects as project, i (project.id)}
-        <div
-            use:reveal={{ delay: i * 100, y: 32 }}
-          class="group relative bg-[#252526]/40 border border-zinc-800 rounded-xl p-6 hover:border-primary/50 transition-all duration-300 hover:-translate-y-1 flex flex-col h-full"
-        >
-          <div class="flex justify-between items-start mb-4">
-            <div class="p-3 bg-zinc-900 rounded-lg text-primary group-hover:scale-110 transition-transform">
-              <Icon icon={project.image} width="28" />
-            </div>
-            <span class="px-2.5 py-1 rounded text-[11px] font-mono font-bold bg-primary/10 text-primary border border-primary/20">
-              {project.metric}
-            </span>
-          </div>
+	<div class="divide-y divide-border border-y border-border">
+		{#each $copy.work.featured as item (item.id)}
+			<article
+				id={item.id}
+				tabindex="-1"
+				class="anchor-target scroll-mt-24 py-10 lg:py-12 px-2 sm:px-3 -mx-2 sm:-mx-3 rounded-lg grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start focus:outline-none focus-visible:ring-2 focus-visible:ring-spark"
+			>
+				<div class="lg:col-span-5 space-y-4">
+					<div class="flex flex-wrap items-center gap-2">
+						<div
+							class="inline-flex flex-wrap items-center gap-2 rounded-md border px-3.5 py-2 {item.metricKind ===
+							'benchmark'
+								? 'border-spark-border bg-spark-tint'
+								: 'border-electric-border bg-electric-tint'}"
+						>
+							<span
+								class="inline-block h-1.5 w-1.5 rotate-45 shrink-0 {item.metricKind === 'benchmark'
+									? 'bg-spark'
+									: 'bg-electric'}"
+								aria-hidden="true"
+							></span>
+							<span
+								class="font-mono text-sm font-semibold tabular-nums {item.metricKind === 'benchmark'
+									? 'text-spark'
+									: 'text-electric-soft'}"
+							>
+								{item.metric}
+							</span>
+							<span class="text-xs text-ink-secondary">
+								<span aria-hidden="true">·</span> {item.metricContext}
+							</span>
+						</div>
+					</div>
 
-          <h3 class="text-xl font-bold text-white mb-2 group-hover:text-primary transition-colors">
-            {project.title}
-          </h3>
-          <p class="text-zinc-400 text-sm leading-relaxed mb-6 grow">
-            {project.description}
-          </p>
+					<div class="space-y-1.5">
+						<h3 class="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+							{item.title}
+						</h3>
+						<p class="text-sm font-medium text-electric-soft">
+							{item.org}
+						</p>
+						<p class="font-mono text-xs text-ink-muted">
+							{item.provenance}
+						</p>
+					</div>
 
-          <div class="space-y-2 mb-6">
-            {#each project.highlights as highlight}
-              <div class="flex items-center gap-2 text-xs text-zinc-400">
-                <Icon icon="mdi:check-bold" class="text-primary" width="14" />
-                <span>{highlight}</span>
-              </div>
-            {/each}
-          </div>
+					<ul
+						class="flex flex-wrap gap-2 pt-1"
+						aria-label={`${$copy.a11y.techUsedIn} ${item.title}`}
+					>
+						{#each item.tags as tag}
+							<li class="rounded border border-border bg-surface px-2.5 py-1 font-mono text-xs text-ink-secondary">
+								{tag}
+							</li>
+						{/each}
+					</ul>
 
-          <div class="mt-auto pt-4 border-t border-zinc-800/80 flex items-center justify-between">
-            <div class="flex flex-wrap gap-1.5">
-              {#each project.tags as tag}
-                <span class="text-[10px] text-zinc-400 bg-zinc-900/80 px-2 py-0.5 rounded border border-zinc-800 font-mono">
-                  {tag}
-                </span>
-              {/each}
-            </div>
-          </div>
-        </div>
-      {/each}
-    </div>
+					{#if $returnToStackTarget?.targetId === item.id}
+						<div class="pt-1">
+							<a
+								href="#stack"
+								on:click={handleBackToStack}
+								class="inline-flex min-h-11 items-center gap-1.5 font-mono text-xs text-spark-soft hover:text-spark transition-colors"
+							>
+								<UiIcon name="arrow-left" size={15} />
+								<span>{$copy.work.backToStack}</span>
+							</a>
+						</div>
+					{/if}
+				</div>
 
-    <div in:fly={{ y: 20, delay: 600 }} class="mt-20 text-center border-t border-zinc-800 pt-10">
-      <p class="text-zinc-400 mb-6">
-        Busca um desenvolvedor para evoluir e otimizar seus sistemas?
-      </p>
-      <a
-        href="#contact"
-        class="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-orange-900/20"
-      >
-        Vamos Conversar <Icon icon="mdi:arrow-right" />
-      </a>
-    </div>
-  {/if}
-</div>
+				<dl class="lg:col-span-7 grid grid-cols-1 gap-5">
+					<div class="space-y-1">
+						<dt class="inline-flex items-center gap-2 text-xs font-mono font-semibold text-ink-muted">
+							<span class="inline-block h-1.5 w-1.5 rounded-[1px] bg-border-control" aria-hidden="true"></span>
+							<span>{$copy.work.labels.challenge}</span>
+						</dt>
+						<dd class="text-base text-ink-secondary leading-relaxed max-w-[65ch]">
+							{item.challenge}
+						</dd>
+					</div>
+
+					<div class="space-y-1">
+						<dt class="inline-flex items-center gap-2 text-xs font-mono font-semibold text-electric-soft">
+							<span class="inline-block h-1.5 w-1.5 rounded-[1px] bg-electric" aria-hidden="true"></span>
+							<span>{$copy.work.labels.architecture}</span>
+						</dt>
+						<dd class="text-base text-ink-secondary leading-relaxed max-w-[65ch]">
+							{item.architecture}
+						</dd>
+					</div>
+
+					<div class="space-y-1">
+						<dt class="inline-flex items-center gap-2 text-xs font-mono font-semibold text-spark-soft">
+							<span class="inline-block h-1.5 w-1.5 rotate-45 bg-spark" aria-hidden="true"></span>
+							<span>{$copy.work.labels.outcome}</span>
+						</dt>
+						<dd class="text-base font-medium text-ink leading-relaxed max-w-[65ch]">
+							{item.outcome}
+						</dd>
+					</div>
+				</dl>
+			</article>
+		{/each}
+	</div>
+
+	<div class="mt-16 space-y-6">
+		<h3 class="text-lg sm:text-xl font-bold tracking-tight text-ink">
+			{$copy.work.secondaryHeading}
+		</h3>
+
+		<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+			{#each $copy.work.secondary as project (project.id)}
+				<article
+					id={project.id}
+					tabindex="-1"
+					class="anchor-target surface-bevel scroll-mt-24 rounded-xl border border-border hover:border-border-strong bg-surface p-6 flex flex-col justify-between gap-5 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-spark"
+				>
+					<div class="space-y-3">
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<p class="text-xs font-medium text-electric-soft">{project.org}</p>
+							<span class="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-spark-soft">
+								<span class="inline-block h-1.5 w-1.5 rotate-45 bg-spark" aria-hidden="true"></span>
+								<span>{project.metric}</span>
+							</span>
+						</div>
+
+						<div class="space-y-1">
+							<h4 class="text-lg font-bold text-ink">
+								{project.title}
+							</h4>
+							<p class="font-mono text-xs text-ink-muted">
+								{project.provenance}
+							</p>
+						</div>
+
+						<p class="text-sm sm:text-base text-ink-secondary leading-relaxed">
+							{project.summary}
+						</p>
+					</div>
+
+					<div class="space-y-2 pt-3 border-t border-border">
+						<ul
+							class="flex flex-wrap gap-2"
+							aria-label={`${$copy.a11y.techUsedIn} ${project.title}`}
+						>
+							{#each project.tags as tag}
+								<li class="rounded border border-border bg-canvas px-2.5 py-1 font-mono text-xs text-ink-muted">
+									{tag}
+								</li>
+							{/each}
+						</ul>
+
+						{#if $returnToStackTarget?.targetId === project.id}
+							<a
+								href="#stack"
+								on:click={handleBackToStack}
+								class="inline-flex min-h-11 items-center gap-1.5 font-mono text-xs text-spark-soft hover:text-spark transition-colors"
+							>
+								<UiIcon name="arrow-left" size={15} />
+								<span>{$copy.work.backToStack}</span>
+							</a>
+						{/if}
+					</div>
+				</article>
+			{/each}
+		</div>
+	</div>
+</section>

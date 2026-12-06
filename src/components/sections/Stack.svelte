@@ -1,119 +1,171 @@
-<script>
-  import { onMount } from "svelte";
-  import { fly } from "svelte/transition";
-  import Icon from "@iconify/svelte";
+<script lang="ts">
+	import { onMount } from "svelte";
+	import { flip } from "svelte/animate";
+	import { fade } from "svelte/transition";
+	import { cubicOut } from "svelte/easing";
+	import UiIcon from "../UiIcon.svelte";
+	import { useI18n, type StackCategory, type StackDomain } from "$lib/i18n";
+	import { returnToStackTarget } from "$lib/stores";
 
-  let mounted = false;
+	const { copy } = useI18n();
 
-  const skillGroups = [
-    {
-      category: "Backend & Linguagens",
-      items: [
-        { name: "C# / .NET", desc: ".NET 10, 8 e Framework 4.8. ASP.NET Core, Blazor Server e WebForms.", icon: "simple-icons:dotnet" },
-        { name: "TypeScript", desc: "Desenvolvimento full-stack tipado e APIs resilientes.", icon: "simple-icons:typescript" },
-        { name: "Rust", desc: "Ferramentas de alta performance e consumo eficiente de memória.", icon: "simple-icons:rust" },
-      ]
-    },
-    {
-      category: "Arquitetura & Mensageria",
-      items: [
-        { name: "RabbitMQ", desc: "Filas de mensagens e processamento assíncrono de eventos.", icon: "simple-icons:rabbitmq" },
-        { name: "Redis", desc: "Cache distribuído, gerenciamento de estado e Rate Limiting.", icon: "simple-icons:redis" },
-        { name: "IA Generativa / LLM", desc: "Integração de LLMs para consultas e automações inteligentes.", icon: "mdi:robot-outline" },
-      ]
-    },
-    {
-      category: "Bancos de Dados & DevOps",
-      items: [
-        { name: "SQL Server (T-SQL)", desc: "Modelagem, procedures e otimização de queries para grande volume.", icon: "simple-icons:microsoftsqlserver" },
-        { name: "Docker & Swarm", desc: "Contêineres, orquestração e deploys automatizados.", icon: "simple-icons:docker" },
-        { name: "Supabase & Postgres", desc: "Bancos relacionais e serviços Serverless para web.", icon: "simple-icons:supabase" },
-      ]
-    },
-    {
-      category: "Domínio Fiscal & Web",
-      items: [
-        { name: "Ecossistema Fiscal", desc: "NF-e, NFCom, NFC-e, NFS-e, MDF-e, SPED e APIs Fiscais.", icon: "mdi:file-chart" },
-        { name: "Next.js 16 & Svelte 5", desc: "Desenvolvimento de interfaces modernas, SSR e componentes reativos.", icon: "simple-icons:nextdotjs" },
-      ]
-    }
-  ];
+	const domainOrder: StackDomain[] = ["backend", "fiscal", "systems"];
 
-  const tools = [
-    { name: "Docker", icon: "simple-icons:docker" },
-    { name: "Insomnia", icon: "simple-icons:insomnia" },
-    { name: "Git / GitHub", icon: "simple-icons:github" },
-    { name: "Linux", icon: "simple-icons:linux" },
-  ];
+	let activeCategory: StackCategory = "all";
+	let hasInteracted = false;
+	let reducedMotion = false;
 
-  onMount(() => (mounted = true));
+	onMount(() => {
+		const mqMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		reducedMotion = mqMotion.matches;
+		const onMotionChange = (e: MediaQueryListEvent) => (reducedMotion = e.matches);
+		mqMotion.addEventListener("change", onMotionChange);
+
+		return () => {
+			mqMotion.removeEventListener("change", onMotionChange);
+		};
+	});
+
+	function selectCategory(cat: StackCategory) {
+		hasInteracted = true;
+		activeCategory = cat;
+	}
+
+	function handleProvenanceJump(target: string, sourceLinkId: string) {
+		const targetId = target.replace(/^#/, "");
+		returnToStackTarget.set({ targetId, sourceLinkId });
+		requestAnimationFrame(() => {
+			const el = document.getElementById(targetId);
+			if (el) {
+				el.focus({ preventScroll: true });
+			}
+		});
+	}
+
+	$: visibleDomains =
+		activeCategory === "all" ? domainOrder : domainOrder.filter((d) => d === activeCategory);
+
+	$: totalVisibleCount =
+		activeCategory === "all"
+			? $copy.stack.items.length
+			: $copy.stack.items.filter((item) => item.category === activeCategory).length;
+
+	$: liveStatusMessage = hasInteracted
+		? `${$copy.a11y.stackCountPrefix} ${totalVisibleCount} ${$copy.a11y.stackCountSuffix}`
+		: "";
 </script>
 
-<div class="pb-20 overflow-x-hidden relative">
-  {#if mounted}
-    <div class="pt-8 pb-10 px-4 text-center space-y-4 max-w-4xl mx-auto">
-      <div in:fly={{ y: -20, duration: 600 }}>
-        <p class="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-          ~/stack
-        </p>
-        <h2 class="text-3xl md:text-5xl font-bold text-white tracking-tight">
-          Competências & <span class="text-primary">Tecnologias</span>.
-        </h2>
-        <p class="text-zinc-400 mt-4 text-base max-w-2xl mx-auto leading-relaxed">
-          Ecossistema técnico utilizado no dia a dia para construir soluções escaláveis, resilientes e orientadas à performance.
-        </p>
-      </div>
-    </div>
+<section aria-labelledby="stack-heading" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
+	<div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">
+		<div class="max-w-[60ch] space-y-3">
+			<h2
+				id="stack-heading"
+				tabindex="-1"
+				class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-[-0.02em] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-spark rounded"
+			>
+				{$copy.stack.heading}
+			</h2>
+			<p class="text-base sm:text-lg text-ink-secondary leading-relaxed">
+				{$copy.stack.intro}
+			</p>
+		</div>
 
-    <div class="max-w-6xl mx-auto px-4 py-6">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {#each skillGroups as group, groupIdx}
-          <div
-            in:fly={{ y: 20, duration: 500, delay: groupIdx * 100 }}
-            class="bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-6 flex flex-col justify-between"
-          >
-            <h3 class="text-base font-bold text-white mb-4 border-b border-zinc-800/80 pb-3 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-primary"></span>
-              {group.category}
-            </h3>
+		<div
+			role="group"
+			aria-label={$copy.a11y.filterStack}
+			class="flex flex-wrap gap-2"
+		>
+			{#each $copy.stack.categories as cat}
+				<button
+					type="button"
+					on:click={() => selectCategory(cat.id)}
+					aria-pressed={activeCategory === cat.id}
+					class="press-tactile inline-flex min-h-11 items-center rounded-md px-3.5 text-xs sm:text-sm font-semibold cursor-pointer {activeCategory ===
+					cat.id
+						? 'border border-accent metal-primary text-canvas'
+						: 'border border-border-control bg-surface text-ink-secondary hover:border-spark hover:text-ink'}"
+				>
+					{cat.label}
+				</button>
+			{/each}
+		</div>
+	</div>
 
-            <div class="space-y-3">
-              {#each group.items as item}
-                <div class="flex items-center gap-4 p-3 rounded-xl bg-zinc-900/60 border border-zinc-800/50 hover:border-zinc-700 transition-colors">
-                  <div class="flex-shrink-0 w-11 h-11 rounded-lg bg-zinc-800/80 text-primary flex items-center justify-center">
-                    <Icon icon={item.icon} width="22" />
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <h4 class="text-white font-bold text-sm truncate">{item.name}</h4>
-                    <p class="text-zinc-400 text-xs mt-0.5 leading-relaxed line-clamp-2">{item.desc}</p>
-                  </div>
-                </div>
-              {/each}
-            </div>
-          </div>
-        {/each}
-      </div>
-    </div>
+	<p class="sr-only" aria-live="polite">
+		{liveStatusMessage}
+	</p>
 
-    <div class="max-w-4xl mx-auto px-4 py-10">
-      <div class="flex items-center gap-4 mb-8">
-        <div class="h-px flex-1 bg-zinc-800"></div>
-        <h3 class="text-zinc-500 text-xs uppercase tracking-widest font-bold">
-          Ferramentas Diárias
-        </h3>
-        <div class="h-px flex-1 bg-zinc-800"></div>
-      </div>
+	<div id="stack-grid" class="space-y-10">
+		{#each visibleDomains as domain (domain)}
+			{@const domainItems = $copy.stack.items.filter((item) => item.category === domain)}
+			<div
+				animate:flip={{ duration: reducedMotion ? 0 : 240, easing: cubicOut }}
+				in:fade={{ duration: reducedMotion ? 0 : 180 }}
+				class="space-y-3.5"
+			>
+				<h3 class="inline-flex items-center gap-2 text-xs font-mono font-semibold text-ink-muted">
+					<span
+						aria-hidden="true"
+						class="inline-block h-1.5 w-1.5 rotate-45 {domain === 'fiscal'
+							? 'bg-spark'
+							: domain === 'backend'
+								? 'bg-electric'
+								: 'bg-accent'}"
+					></span>
+					<span>{$copy.stack.domainHeadings[domain]}</span>
+				</h3>
 
-      <div class="flex justify-center flex-wrap gap-8">
-        {#each tools as tool, i}
-          <div in:fly={{ y: 20, delay: 300 + i * 50 }} class="flex flex-col items-center gap-2 group">
-            <div class="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center group-hover:border-primary/50 transition-all">
-              <Icon icon={tool.icon} width="24" class="text-zinc-400 group-hover:text-white transition-colors" />
-            </div>
-            <span class="text-xs text-zinc-500">{tool.name}</span>
-          </div>
-        {/each}
-      </div>
-    </div>
-  {/if}
-</div>
+				<ul
+					class="surface-bevel grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-border rounded-xl border border-border overflow-hidden"
+				>
+					{#each domainItems as item (item.id)}
+						<li
+							class="group bg-surface hover:bg-surface-raised p-6 flex flex-col justify-between gap-5 transition-colors duration-200 {domainItems.length %
+								2 ===
+							1
+								? 'sm:last:col-span-2 lg:last:col-span-1'
+								: ''}"
+						>
+							<div class="space-y-4">
+								<div class="flex items-center justify-between gap-3">
+									<span
+										class="icon-lift inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-strong bg-canvas text-electric group-hover:text-spark group-hover:border-spark-border shrink-0"
+										aria-hidden="true"
+									>
+										<UiIcon name={item.icon} size={22} />
+									</span>
+
+									<span class="font-mono text-xs text-ink-muted text-right">
+										{item.role}
+									</span>
+								</div>
+
+								<div class="space-y-1.5">
+									<h4 class="text-base font-bold text-ink leading-snug">
+										{item.name}
+									</h4>
+									<p class="text-sm text-ink-secondary leading-relaxed">
+										{item.summary}
+									</p>
+								</div>
+							</div>
+
+							<a
+								id={`stack-link-${item.id}`}
+								href={item.target}
+								on:click={() => handleProvenanceJump(item.target, `stack-link-${item.id}`)}
+								aria-label={`${item.name} — ${$copy.stack.usedInPrefix} ${item.usedIn}`}
+								class="inline-flex min-h-11 items-center justify-between gap-2 pt-3 border-t border-border font-mono text-xs text-ink-secondary hover:text-spark-soft transition-colors"
+							>
+								<span class="leading-snug">{$copy.stack.usedInPrefix} {item.usedIn}</span>
+								<span class="arrow-glide arrow-glide-up inline-flex text-spark shrink-0" aria-hidden="true">
+									<UiIcon name="arrow-up" size={14} />
+								</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/each}
+	</div>
+</section>
